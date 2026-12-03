@@ -1,7 +1,8 @@
 "use server";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { AuthState } from "@/lib/scores";
+import type { AuthState, OAuthProvider } from "@/lib/scores";
 const USERNAME_RE = /^[A-Za-z0-9_]{3,12}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -83,6 +84,39 @@ export async function signUp(
     return fail("CUENTA CREADA, PERO LA CONFIRMACIÓN DE CORREO ESTÁ ACTIVA");
   }
   redirect("/juegos");
+}
+const PROVIDERS: readonly OAuthProvider[] = ["google", "github"];
+// Origen de la petición para construir `redirectTo`: sirve en local, preview
+// y producción sin variable de entorno.
+async function getOrigin(): Promise<string | null> {
+  const h = await headers();
+  const origin = h.get("origin");
+  if (origin) return origin;
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (!host) return null;
+  const proto = h.get("x-forwarded-proto") ?? "http";
+  return `${proto}://${host}`;
+}
+export async function signInWithProvider(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const provider = field(formData, "provider");
+  if (!PROVIDERS.includes(provider as OAuthProvider)) {
+    return fail(GENERIC_ERROR);
+  }
+  const origin = await getOrigin();
+  if (!origin) return fail(GENERIC_ERROR);
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: provider as OAuthProvider,
+    options: { redirectTo: `${origin}/auth/callback?next=/juegos` },
+  });
+  if (error || !data.url) {
+    console.error("signInWithProvider:", error);
+    return fail(GENERIC_ERROR);
+  }
+  redirect(data.url);
 }
 export async function signOut(): Promise<void> {
   const supabase = await createClient();

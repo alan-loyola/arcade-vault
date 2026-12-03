@@ -1,10 +1,31 @@
 "use client";
 import { useActionState, useState, startTransition } from "react";
+import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
-import { signIn, signUp } from "@/app/auth/actions";
-import type { AuthState } from "@/lib/scores";
+import { signIn, signUp, signInWithProvider } from "@/app/auth/actions";
+import type { AuthState, OAuthProvider } from "@/lib/scores";
 const IDLE: AuthState = { status: "idle" };
-export function AuthForm() {
+function ProviderButton({
+  provider,
+  label,
+}: {
+  provider: OAuthProvider;
+  label: string;
+}) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      className="btn ghost"
+      type="submit"
+      name="provider"
+      value={provider}
+      disabled={pending}
+    >
+      {pending ? "CONECTANDO…" : label}
+    </button>
+  );
+}
+export function AuthForm({ initialError }: { initialError: string | null }) {
   const router = useRouter();
   const [tab, setTab] = useState<"in" | "up">("in");
   const [user, setUser] = useState("");
@@ -12,7 +33,14 @@ export function AuthForm() {
   const [email, setEmail] = useState("");
   const [inState, inAction, inPending] = useActionState(signIn, IDLE);
   const [upState, upAction, upPending] = useActionState(signUp, IDLE);
+  const [oauthState, oauthAction] = useActionState(signInWithProvider, IDLE);
   const state = tab === "in" ? inState : upState;
+  const errorMessage =
+    state.status === "error"
+      ? state.message
+      : oauthState.status === "error"
+        ? oauthState.message
+        : initialError;
   const pending = tab === "in" ? inPending : upPending;
   // Se invoca la acción a mano (sin el reset automático de <form action>)
   // para conservar lo escrito cuando el servidor devuelve un error.
@@ -96,13 +124,13 @@ export function AuthForm() {
               required
             />
           </div>
-          {state.status === "error" && (
+          {errorMessage && (
             <div
               role="alert"
               className="mono neon-magenta"
               style={{ fontSize: 11, letterSpacing: "0.1em", marginTop: 4 }}
             >
-              {state.message}
+              {errorMessage}
             </div>
           )}
           <button
@@ -127,14 +155,10 @@ export function AuthForm() {
           JUGAR COMO INVITADO
         </button>
         <div className="auth-divider">O CONTINÚA CON</div>
-        <div className="social">
-          <button className="btn ghost" type="button">
-            ◆ GOOGLE
-          </button>
-          <button className="btn ghost" type="button">
-            ▣ GITHUB
-          </button>
-        </div>
+        <form className="social" action={oauthAction}>
+          <ProviderButton provider="google" label="◆ GOOGLE" />
+          <ProviderButton provider="github" label="▣ GITHUB" />
+        </form>
         <div
           style={{
             marginTop: 18,
