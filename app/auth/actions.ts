@@ -2,10 +2,10 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isStrongPassword, PASSWORD_ERROR } from "@/lib/password";
 import type { AuthState, OAuthProvider, ResetRequestState } from "@/lib/scores";
 const USERNAME_RE = /^[A-Za-z0-9_]{3,12}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD = 8;
 const GENERIC_ERROR = "NO SE PUDO COMPLETAR LA OPERACIÓN. INTÉNTALO DE NUEVO.";
 function fail(message: string): AuthState {
   return { status: "error", message };
@@ -47,8 +47,8 @@ export async function signUp(
   if (!EMAIL_RE.test(email)) {
     return fail("CORREO ELECTRÓNICO NO VÁLIDO");
   }
-  if (password.length < MIN_PASSWORD) {
-    return fail(`LA CONTRASEÑA DEBE TENER AL MENOS ${MIN_PASSWORD} CARACTERES`);
+  if (!isStrongPassword(password)) {
+    return fail(PASSWORD_ERROR);
   }
   const supabase = await createClient();
   // Pre-validación de unicidad: el error del trigger de Postgres es opaco.
@@ -146,8 +146,8 @@ export async function updatePassword(
 ): Promise<AuthState> {
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
-  if (password.length < MIN_PASSWORD) {
-    return fail(`LA CONTRASEÑA DEBE TENER AL MENOS ${MIN_PASSWORD} CARACTERES`);
+  if (!isStrongPassword(password)) {
+    return fail(PASSWORD_ERROR);
   }
   if (password !== confirm) {
     return fail("LAS CONTRASEÑAS NO COINCIDEN");
