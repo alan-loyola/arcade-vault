@@ -15,6 +15,10 @@ export interface GlobalRankEntry {
 export type AuthState =
   { status: "idle" } | { status: "error"; message: string };
 export type OAuthProvider = "google" | "github";
+export type ResetRequestState =
+  | { status: "idle" }
+  | { status: "error"; message: string }
+  | { status: "sent" };
 export type SaveScoreResult =
   { ok: true } | { ok: false; reason: "unauthenticated" | "invalid" | "send" };
 // Mejores `limit` filas del juego: score desc, y a igual score gana la más

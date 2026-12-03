@@ -2,7 +2,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { AuthState, OAuthProvider } from "@/lib/scores";
+import type { AuthState, OAuthProvider, ResetRequestState } from "@/lib/scores";
 const USERNAME_RE = /^[A-Za-z0-9_]{3,12}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -117,6 +117,27 @@ export async function signInWithProvider(
     return fail(GENERIC_ERROR);
   }
   redirect(data.url);
+}
+// Responde "sent" exista o no la cuenta: no revela qué correos están registrados.
+export async function requestPasswordReset(
+  _prev: ResetRequestState,
+  formData: FormData,
+): Promise<ResetRequestState> {
+  const email = field(formData, "email");
+  if (!EMAIL_RE.test(email)) {
+    return { status: "error", message: "CORREO ELECTRÓNICO NO VÁLIDO" };
+  }
+  const origin = await getOrigin();
+  if (!origin) return { status: "error", message: GENERIC_ERROR };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/callback?next=/auth/restablecer`,
+  });
+  if (error) {
+    console.error("requestPasswordReset:", error);
+    return { status: "error", message: GENERIC_ERROR };
+  }
+  return { status: "sent" };
 }
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
