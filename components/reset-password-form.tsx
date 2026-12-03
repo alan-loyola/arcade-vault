@@ -2,16 +2,27 @@
 import { useActionState, useState, startTransition } from "react";
 import { updatePassword } from "@/app/auth/actions";
 import { AuthHeader } from "@/components/auth-form";
+import { PasswordChecklist } from "@/components/password-checklist";
+import { isStrongPassword, PASSWORD_ERROR } from "@/lib/password";
 import type { AuthState } from "@/lib/scores";
 const IDLE: AuthState = { status: "idle" };
 export function ResetPasswordForm() {
   const [pass, setPass] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [clientError, setClientError] = useState<string | null>(null);
   const [state, action, pending] = useActionState(updatePassword, IDLE);
+  const errorMessage =
+    clientError ?? (state.status === "error" ? state.message : null);
   // Se invoca a mano para conservar lo escrito si el servidor devuelve error.
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
+    // Se lee del FormData (no del estado) por si un gestor de contraseñas rellenó sin onChange.
+    if (!isStrongPassword(String(data.get("password") ?? ""))) {
+      setClientError(PASSWORD_ERROR);
+      return;
+    }
+    setClientError(null);
     startTransition(() => action(data));
   };
   return (
@@ -31,13 +42,16 @@ export function ResetPasswordForm() {
               name="password"
               type="password"
               value={pass}
-              onChange={(e) => setPass(e.target.value)}
+              onChange={(e) => {
+                setPass(e.target.value);
+                setClientError(null);
+              }}
               placeholder="••••••••"
               autoComplete="new-password"
-              minLength={8}
               required
             />
           </div>
+          <PasswordChecklist value={pass} />
           <div className="field">
             <label>Repite la contraseña</label>
             <input
@@ -51,13 +65,13 @@ export function ResetPasswordForm() {
               required
             />
           </div>
-          {state.status === "error" && (
+          {errorMessage && (
             <div
               role="alert"
               className="mono neon-magenta"
               style={{ fontSize: 11, letterSpacing: "0.1em", marginTop: 4 }}
             >
-              {state.message}
+              {errorMessage}
             </div>
           )}
           <button

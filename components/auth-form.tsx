@@ -8,6 +8,8 @@ import {
   signInWithProvider,
   requestPasswordReset,
 } from "@/app/auth/actions";
+import { PasswordChecklist } from "@/components/password-checklist";
+import { isStrongPassword, PASSWORD_ERROR } from "@/lib/password";
 import type { AuthState, OAuthProvider, ResetRequestState } from "@/lib/scores";
 const IDLE: AuthState = { status: "idle" };
 function ProviderButton({
@@ -158,23 +160,35 @@ export function AuthForm({ initialError }: { initialError: string | null }) {
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
   const [email, setEmail] = useState("");
+  const [clientError, setClientError] = useState<string | null>(null);
   const [inState, inAction, inPending] = useActionState(signIn, IDLE);
   const [upState, upAction, upPending] = useActionState(signUp, IDLE);
   const [oauthState, oauthAction] = useActionState(signInWithProvider, IDLE);
   const state = tab === "in" ? inState : upState;
   const errorMessage =
-    state.status === "error"
+    clientError ??
+    (state.status === "error"
       ? state.message
       : oauthState.status === "error"
         ? oauthState.message
-        : initialError;
+        : initialError);
   const pending = tab === "in" ? inPending : upPending;
   // Se invoca la acción a mano (sin el reset automático de <form action>)
   // para conservar lo escrito cuando el servidor devuelve un error.
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
+    // Se lee del FormData (no del estado) por si un gestor de contraseñas rellenó sin onChange.
+    if (tab === "up" && !isStrongPassword(String(data.get("password") ?? ""))) {
+      setClientError(PASSWORD_ERROR);
+      return;
+    }
+    setClientError(null);
     startTransition(() => (tab === "in" ? inAction : upAction)(data));
+  };
+  const changeTab = (next: "in" | "up") => {
+    setTab(next);
+    setClientError(null);
   };
   if (resetView) {
     return (
@@ -193,14 +207,14 @@ export function AuthForm({ initialError }: { initialError: string | null }) {
           <button
             type="button"
             className={tab === "in" ? "on" : ""}
-            onClick={() => setTab("in")}
+            onClick={() => changeTab("in")}
           >
             INICIAR SESIÓN
           </button>
           <button
             type="button"
             className={tab === "up" ? "on" : ""}
-            onClick={() => setTab("up")}
+            onClick={() => changeTab("up")}
           >
             CREAR CUENTA
           </button>
@@ -239,13 +253,16 @@ export function AuthForm({ initialError }: { initialError: string | null }) {
               name="password"
               type="password"
               value={pass}
-              onChange={(e) => setPass(e.target.value)}
+              onChange={(e) => {
+                setPass(e.target.value);
+                setClientError(null);
+              }}
               placeholder="••••••••"
               autoComplete={tab === "in" ? "current-password" : "new-password"}
-              minLength={tab === "up" ? 8 : undefined}
               required
             />
           </div>
+          {tab === "up" && <PasswordChecklist value={pass} />}
           {tab === "in" && (
             <div style={{ textAlign: "right", marginBottom: 6 }}>
               <button
