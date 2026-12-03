@@ -30,7 +30,7 @@ function ProviderButton({
     </button>
   );
 }
-function AuthHeader() {
+export function AuthHeader() {
   return (
     <div className="auth-header">
       <div className="mark"></div>

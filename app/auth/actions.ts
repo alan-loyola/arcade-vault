@@ -139,6 +139,34 @@ export async function requestPasswordReset(
   }
   return { status: "sent" };
 }
+// Cambia la contraseña de la sesión de recuperación abierta por /auth/callback.
+export async function updatePassword(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  if (password.length < MIN_PASSWORD) {
+    return fail(`LA CONTRASEÑA DEBE TENER AL MENOS ${MIN_PASSWORD} CARACTERES`);
+  }
+  if (password !== confirm) {
+    return fail("LAS CONTRASEÑAS NO COINCIDEN");
+  }
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) {
+    return fail("EL ENLACE HA CADUCADO. SOLICITA UNO NUEVO.");
+  }
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    if (error.code === "same_password") {
+      return fail("LA NUEVA CONTRASEÑA DEBE SER DISTINTA DE LA ACTUAL");
+    }
+    console.error("updatePassword:", error);
+    return fail(GENERIC_ERROR);
+  }
+  redirect("/juegos");
+}
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut();
