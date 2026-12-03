@@ -26,7 +26,7 @@ Next 16.4.6 / React 19.3 — APIs differ from older training data. Per `AGENTS.m
 
 ### Routes (`app/`, App Router only)
 
-- `/` home landing · `/juegos` library · `/juegos/[id]` game detail · `/juegos/[id]/jugar` player · `/salon` hall of fame (per-game top + global ranking tab) · `/acerca` about + contact form · `/auth` login/register.
+- `/` home landing · `/juegos` library · `/juegos/[id]` game detail · `/juegos/[id]/jugar` player · `/salon` hall of fame (per-game top + global ranking tab) · `/acerca` about + contact form · `/auth` login/register (+ Google/GitHub OAuth and password-reset request) · `/auth/callback` Route Handler exchanging the Supabase `code` for a session (OAuth and recovery link) · `/auth/restablecer` new-password form (needs the recovery session).
 - Server Actions live next to their route in `actions.ts`: `app/auth/actions.ts` (Supabase auth), `app/juegos/[id]/jugar/actions.ts` (`saveScore`: validates score/level/game, takes `user_id` from the session, never from the client), `app/acerca/actions.ts` (contact via Resend).
 - `proxy.ts` (Next 16's replacement for middleware) refreshes the Supabase session on every request and redirects logged-in users away from `/auth`.
 - The root layout uses the globally-typed `LayoutProps<"/">` helper (no import needed).
