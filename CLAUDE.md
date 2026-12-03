@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Arcade Vault: a platform to play retro arcade games online and compete for the highest score. UI copy, code comments and specs are in Spanish. Development is spec-driven: every feature is a spec in `specs/NN-slug.md` (01–09 so far: MVP screens, home, about/contact, Supabase auth + scores, Asteroids, global leaderboard, Caída, Bloque Buster, Serpentina), implemented on a `spec-NN-slug` branch and merged via PR.
+Arcade Vault: a platform to play retro arcade games online and compete for the highest score. UI copy, code comments and specs are in Spanish. Development is spec-driven: every feature is a spec in `specs/NN-slug.md` (01–10 so far: MVP screens, home, about/contact, Supabase auth + scores, Asteroids, global leaderboard, Caída, Bloque Buster, Serpentina, touch controls). Game-jam specs live per game in `specs/game-jam/<game-id>/` (`travesia`, `frogger`), implemented on a `spec-NN-slug` branch and merged via PR.
 
 ## Commands
 
@@ -42,8 +42,10 @@ Next 16.4.6 / React 19.3 — APIs differ from older training data. Per `AGENTS.m
 ### Games
 
 - **Real games** (Asteroids, Caída, Bloque Buster, Serpentina) are canvas engines in `lib/games/<id>/` (`engine.ts`, `constants.ts` exporting `W`, `H`, `INITIAL_LIVES`, plus helper modules). Each implements `CreateGameEngine` from `lib/game-engine.ts` (`start/pause/resume/destroy`, callbacks `onStats` only on change and `onGameOver` once). Engine state lives in closure variables, not module scope.
-- They are registered in `components/games/registry.ts` (`REAL_GAMES`: engine, logical size, controls hint, initial lives, aria-label) and mounted by `components/games/game-canvas.tsx`. `components/game-player.tsx` uses the registry entry if present; every other catalog game falls back to the built-in simulator.
-- Game assets go in `public/games/<id>/`. Source material for porting lives in `references/` (`started-games/`, `source-assets/`, `templates/` with the original design mockups).
+- They are registered in `components/games/registry.ts` (`REAL_GAMES`: engine, logical size, controls hint, initial lives, aria-label, optional `skins: true` and `touch` buttons) and mounted by `components/games/game-canvas.tsx`. `components/game-player.tsx` uses the registry entry if present; every other catalog game falls back to the built-in simulator.
+- Touch (SPEC 10): `components/games/touch-controls.tsx` renders a virtual pad on coarse pointers (`use-coarse-pointer.ts`) from each game's `touch` buttons in the registry. It dispatches synthetic `KeyboardEvent`s with the same `e.code` the engines read, so engines don't change. If a game's keys change, update its `touch` too.
+- Skins: games with `skins: true` have CLÁSICO/NEÓN/RETRO palettes in `lib/games/<id>/skins.ts` (types in `lib/skins.ts`, hook `components/games/use-game-skin.ts`, choice persisted per game in `localStorage`). Status per game: `references/game-with-themes.md`.
+- Game assets go in `public/games/<id>/`. Source material for porting lives in `references/` (`started-games/`, `source-assets/`, `templates/` with the original design mockups); `references/implemented-games.md` tracks implemented games.
 
 ### Styling
 
